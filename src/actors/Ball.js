@@ -15,6 +15,9 @@ class Ball {
             friction: 0,    // no surface friction
             frictionAir: 0, // no air damping
             frictionStatic: 0,
+            // Prevent the ball from rotating so the image stays upright
+            inertia: Infinity,
+            inverseInertia: 0,
             render: {}
         };
 
