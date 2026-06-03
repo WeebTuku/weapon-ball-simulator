@@ -11,8 +11,10 @@ class Ball {
         
         // Define the physics options for Matter.js
         const options = {
-            restitution: 0.9, // High bounciness
-            friction: 0.005,  // Slight air resistance
+            restitution: 1, // perfectly elastic collisions (no energy lost)
+            friction: 0,    // no surface friction
+            frictionAir: 0, // no air damping
+            frictionStatic: 0,
             render: {}
         };
 

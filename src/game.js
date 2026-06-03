@@ -13,12 +13,19 @@ const render = Render.create({
     }
 });
 
-// Create our static floor
-const floor = Matter.Bodies.rectangle(400, 590, 800, 20, { 
-    isStatic: true, 
-    render: { fillStyle: '#333' } 
-});
-Composite.add(engine.world, floor);
+// Create our static floor and boundary walls (no friction, perfectly elastic)
+const wallOptions = {
+    isStatic: true,
+    restitution: 1,
+    friction: 0,
+    render: { fillStyle: '#333' }
+};
+
+const floor = Matter.Bodies.rectangle(400, 590, 800, 20, wallOptions);
+const leftWall = Matter.Bodies.rectangle(-10, 300, 20, 600, wallOptions);
+const rightWall = Matter.Bodies.rectangle(810, 300, 20, 600, wallOptions);
+const topWall = Matter.Bodies.rectangle(400, -10, 800, 20, wallOptions);
+Composite.add(engine.world, [floor, leftWall, rightWall, topWall]);
 
 // --- USING OUR NEW CLASS ---
 
