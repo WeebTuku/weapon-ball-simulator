@@ -22,23 +22,21 @@ class Swordball extends Ball {
             render: { fillStyle: opts.swordColor || '#cccccc' }
         };
 
-        // Position the sword so its center is offset from the ball's center
+        // We'll control the sword position/angle manually each tick so it behaves like
+        // it's rigidly attached to the ball. Create the sword body and lock its rotation.
         const swordX = this.body.position.x + radius + swordLength / 2;
         const swordY = this.body.position.y;
-
         this.sword = Matter.Bodies.rectangle(swordX, swordY, swordLength, swordWidth, swordOptions);
+        // Lock sword rotation so we can control it directly
+        if (Matter.Body && typeof Matter.Body.setInertia === 'function') {
+            Matter.Body.setInertia(this.sword, Infinity);
+        } else {
+            this.sword.inertia = Infinity;
+            this.sword.inverseInertia = 0;
+        }
 
-        // Constraint to keep the sword at a fixed distance from the ball center
-        this.constraint = Matter.Constraint.create({
-            bodyA: this.body,
-            pointA: { x: 0, y: 0 },
-            bodyB: this.sword,
-            pointB: { x: 0, y: 0 },
-            length: radius + swordLength / 2,
-            stiffness: 1,
-            render: { visible: false }
-        });
-
+        // Track the sword angle relative to world; we'll increment this each tick
+        this.swordAngle = 0;
         this._engine = null;
         this._boundBeforeUpdate = null;
     }
@@ -49,13 +47,24 @@ class Swordball extends Ball {
      * @param {Engine} engine (optional)
      */
     addToWorld(world, engine) {
-        Matter.Composite.add(world, [this.body, this.sword, this.constraint]);
+        // add bodies to world
+        Matter.Composite.add(world, [this.body, this.sword]);
 
         if (engine && !this._boundBeforeUpdate) {
             this._engine = engine;
+            // Each tick, compute the sword's proper position relative to the ball center
             this._boundBeforeUpdate = () => {
-                // Force a consistent angular velocity on the sword each tick
-                Matter.Body.setAngularVelocity(this.sword, this.rotationSpeed);
+                // advance sword angle
+                this.swordAngle += this.rotationSpeed;
+                const bx = this.body.position.x;
+                const by = this.body.position.y;
+                const distance = this.radius + (swordLength / 2);
+                const sx = bx + Math.cos(this.swordAngle) * distance;
+                const sy = by + Math.sin(this.swordAngle) * distance;
+
+                // Set sword position and angle directly so it stays glued to the ball
+                Matter.Body.setPosition(this.sword, { x: sx, y: sy });
+                Matter.Body.setAngle(this.sword, this.swordAngle);
             };
             Matter.Events.on(engine, 'beforeUpdate', this._boundBeforeUpdate);
         }
